@@ -1,4 +1,6 @@
 import type { Destination } from './types';
+import { PHOTOS } from './photos';
+import { STAY_PRICES } from './prices';
 
 /**
  * Editorial destination data. Coordinates are approximate town / site centres.
@@ -522,6 +524,12 @@ export const DESTINATIONS: Destination[] = [
     tips: ['Pair with Polonnaruwa or Trincomalee.'],
   },
 ];
+
+// Attach photos and price guides kept in their own (generated / sampled) data files.
+DESTINATIONS.forEach((d) => {
+  d.photos ??= PHOTOS[d.id];
+  d.stay ??= STAY_PRICES[d.id];
+});
 
 export const destinationById = (id: string): Destination | undefined =>
   DESTINATIONS.find((d) => d.id === id);

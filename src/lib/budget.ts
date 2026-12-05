@@ -17,8 +17,15 @@ export interface BudgetInput {
   contingencyPct: number; // 0–50
 }
 
-/** Per room per night. Rooms hold 2 people. */
-export const STAY_USD: Record<Tier, number> = { budget: 25, mid: 75, luxury: 250 };
+/**
+ * Per double room per night, from the Booking.com sample in data/prices.ts
+ * (20 destinations, 1,574 listings) plus ~15% for taxes and fees that
+ * many listings add at checkout:
+ * - budget: island average of the 20th-percentile price (~$24) → $28
+ * - mid: island average of the median price (~$45) → $52
+ * - luxury: upper end (80th percentile) of 4–5★ listings (~$186) → $210
+ */
+export const STAY_USD: Record<Tier, number> = { budget: 28, mid: 52, luxury: 210 };
 /** Per person per day. */
 export const FOOD_USD: Record<Tier, number> = { budget: 12, mid: 28, luxury: 70 };
 /** Per day for the whole group (driver) or per person per day (public / mixed). */

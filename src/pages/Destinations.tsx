@@ -6,11 +6,13 @@ import { useI18n } from '../i18n';
 import { DestinationCard } from '../components/DestinationCard';
 import { searchDestinations, type DestinationQuery } from '../lib/search';
 import { MONTHS, isMonth } from '../lib/dates';
+import { useDocumentTitle } from '../lib/useDocumentTitle';
 
 const PROVINCES = [...new Set(DESTINATIONS.map((d) => d.province))].sort() as Province[];
 
 export default function Destinations() {
   const { t } = useI18n();
+  useDocumentTitle(t('dest.title'));
   const [params, setParams] = useSearchParams();
 
   const query: DestinationQuery = {

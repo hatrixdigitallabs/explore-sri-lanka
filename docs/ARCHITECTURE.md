@@ -24,8 +24,8 @@ Explore Sri Lanka will grow from a static travel guide into a two-sided travel m
 src/
   data/         typed static content: destinations, guides, itineraries, rates, categories
   i18n/         en (source of truth) · si · ta, plus a provider with t() and lt()
-  lib/          pure logic: planner, budget, currency, search, geo, storage (LocalStorage)
-  components/   Header, Footer, DestinationCard, Gallery, MapView (lazy), SceneArt …
+  lib/          pure logic: planner, budget, currency, search, geo, storage (LocalStorage); motion.tsx (scroll reveals)
+  components/   Logo, Header, Footer, HeroSlideshow, DestinationCard, ItineraryCard, Gallery, MapView (lazy) …
   pages/        one file per route, all lazy-loaded except Home
 ```
 
@@ -35,7 +35,10 @@ Design decisions:
 - **Pure business logic in `lib/`.** The planner, budget, currency and search code has no React dependency and is unit-tested. The AI planner in Phase 5 will use the same `planTrip(input) → PlanResult` contract, so the UI stays the same.
 - **HashRouter with a relative base.** Deep links work on GitHub Pages with no server rewrites. Phase 2 switches to BrowserRouter and SSR/prerendering for SEO.
 - **Versioned LocalStorage namespace (`esl:v1:*`).** Favourites, saved plans and tool settings use namespaced keys, so they can be migrated into a user account at first login in Phase 3.
-- **Generated scenery instead of stock photos.** This avoids licensing problems and heavy images in Phase 1. When a destination has `photos`, the real photos are shown instead.
+- **Freely licensed photos, hotlinked.** Photos come from Wikimedia Commons (CC0 / CC BY / CC BY-SA) with author and licence kept alongside each one, and load from Wikimedia's thumbnail CDN at a few fixed widths with `srcset`. Generated scenery remains the fallback. Phase 2 can move them to our own CDN.
+- **Measured data, kept as typed files.** Room rates (Booking.com sample) and driving times (Google Maps) are snapshots with a `checked` date, not live API calls, so the site stays static and free to host. Phase 2 can refresh them from APIs.
+- **Brand and motion.** The logo is an SVG "pearl" (Sri Lanka's teardrop outline holding a sunset over the sea) in `components/Logo.tsx`, `public/favicon.svg` and `public/logo.svg`. Design tokens (palette, Fraunces / Plus Jakarta Sans, gradients, easing) live at the top of `styles.css`. Motion is CSS-first: `lib/motion.tsx` adds scroll reveals, count-ups and the reading-progress bar with one `IntersectionObserver` per element and no animation library, and everything respects `prefers-reduced-motion`.
+- **Light and dark themes.** Colours are CSS custom properties; `html[data-theme='dark']` swaps the palette. `lib/theme.ts` follows the device setting until the visitor picks a theme with the header's sun/moon button, then saves the choice as `esl:v1:theme`. A small inline script in `index.html` applies it before first paint, so there is no flash of the wrong theme. Surfaces that always sit on photos (hero search, glass tags, photo-card arrows) keep fixed colours in both themes.
 - **Performance.** Routes are code-split and Leaflet loads only on screens with a map. The site has no UI framework and no runtime CSS-in-JS.
 
 ## 4. Target architecture (Phase 3+)
@@ -69,5 +72,5 @@ Design decisions:
 - [x] Unit tests for logic and data integrity, run in CI before each deploy
 - [x] Automated GitHub Pages deployment
 - [ ] Native-speaker review of the Sinhala and Tamil strings
-- [ ] Licensed photos added to `photos` for the top destinations
+- [x] Licensed photos added to `photos` for every destination
 - [ ] Exchange rates checked against a bank before launch

@@ -28,7 +28,23 @@ export type Month = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
 export interface Photo {
   src: string;
   alt: string;
+  /** Author / photographer, as required by the licence. */
   credit?: string;
+  /** e.g. "CC BY-SA 4.0" */
+  license?: string;
+  /** Page where the licence and original file can be checked. */
+  sourceUrl?: string;
+}
+
+/** Typical nightly price for a double room, in USD, from a Booking.com sample. */
+export interface StayPrices {
+  budget: number; // 20th percentile of all listed stays
+  mid: number; // median of all listed stays
+  upscale: number; // median of 4–5★ hotels
+  sampled: number; // how many listings the figures are based on
+  area: string; // the Booking.com search area used
+  checked: string; // ISO date the sample was taken
+  forDates: string; // stay dates searched (peak season for that region)
 }
 
 export interface Attraction {
@@ -54,6 +70,8 @@ export interface Destination {
   tips: string[];
   /** Optional real photos. If absent, the UI renders generated scene art. */
   photos?: Photo[];
+  /** Accommodation price guide (see data/prices.ts). */
+  stay?: StayPrices;
   unesco?: boolean;
 }
 

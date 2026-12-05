@@ -1,1 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0b4f4a"/><circle cx="44" cy="20" r="8" fill="#f2a93b"/><path d="M8 50 L24 28 L32 38 L40 30 L56 50 Z" fill="#e9f3ef"/><path d="M8 50 Q32 44 56 50 L56 56 L8 56 Z" fill="#2fa39a"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#ffb547"/><stop offset="0.55" stop-color="#f2643d"/><stop offset="1" stop-color="#c23a5b"/></linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12a594"/><stop offset="1" stop-color="#063c39"/></linearGradient>
+    <radialGradient id="sun"><stop offset="0" stop-color="#fff6dc"/><stop offset="1" stop-color="#ffd27a"/></radialGradient>
+    <clipPath id="c"><path d="M32 3C24 12 11 25 11 40.5 11 52.4 20.4 61 32 61s21-8.6 21-20.5C53 25 40 12 32 3Z"/></clipPath>
+  </defs>
+  <g clip-path="url(#c)">
+    <rect width="64" height="64" fill="url(#sky)"/>
+    <circle cx="32" cy="38" r="10" fill="url(#sun)"/>
+    <path d="M0 41c6-3.2 10.5-3.2 16 0s10 3.2 16 0 10.5-3.2 16 0 10 3.2 16 0V64H0Z" fill="url(#sea)"/>
+    <path d="M0 49c6-3 10.5-3 16 0s10 3 16 0 10.5-3 16 0 10 3 16 0" fill="none" stroke="#7fe0cf" stroke-width="2" stroke-linecap="round" opacity=".75"/>
+  </g>
+  <path d="M26.5 20.5c1.6-3 3.4-5.4 5.5-7.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".7"/>
+</svg>

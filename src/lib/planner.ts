@@ -6,14 +6,15 @@
  * 3. Pick the best-scoring stops, skipping ones that are too far off the route
  *    for short trips.
  * 4. Order them as a route starting from the airport (nearest-neighbour).
- * 5. Allocate days to stops and add travel estimates between them.
+ * 5. Allocate days to stops and add driving times between them (Google Maps
+ *    figures where measured, a calibrated estimate otherwise).
  *
  * Deterministic and pure, so it is easy to unit-test and to replace later with
  * an AI planner behind the same interface.
  */
 import { AIRPORT, DESTINATIONS } from '../data/destinations';
 import type { CategoryId, Destination, Month } from '../data/types';
-import { roadEstimate, type LatLng } from './geo';
+import { legBetween, type Leg, type Place } from './geo';
 
 export type Pace = 'relaxed' | 'balanced' | 'packed';
 
@@ -29,7 +30,7 @@ export interface PlannedStop {
   destination: Destination;
   nights: number;
   inSeason: boolean;
-  travelFromPrev: { km: number; hours: number };
+  travelFromPrev: Leg;
 }
 
 export interface PlannedDay {
@@ -45,7 +46,7 @@ export interface PlanResult {
   days: PlannedDay[];
   totalKm: number;
   totalTravelHours: number;
-  returnToAirport: { km: number; hours: number };
+  returnToAirport: Leg;
   warnings: string[];
 }
 
@@ -61,8 +62,10 @@ export function scoreDestination(d: Destination, input: Pick<PlannerInput, 'inte
   return score;
 }
 
-/** Nearest-neighbour ordering from a start point. */
-export function orderRoute<T extends { coords: LatLng }>(start: LatLng, items: T[]): T[] {
+const AIRPORT_PLACE: Place = { id: AIRPORT.id, coords: { lat: AIRPORT.lat, lng: AIRPORT.lng } };
+
+/** Nearest-neighbour ordering (by driving time) from a start point. */
+export function orderRoute<T extends Place>(start: Place, items: T[]): T[] {
   const remaining = [...items];
   const ordered: T[] = [];
   let cur = start;
@@ -70,7 +73,7 @@ export function orderRoute<T extends { coords: LatLng }>(start: LatLng, items: T
     let best = 0;
     let bestDist = Infinity;
     remaining.forEach((r, i) => {
-      const dist = roadEstimate(cur, r.coords).km;
+      const dist = legBetween(cur, r).minutes;
       if (dist < bestDist) {
         bestDist = dist;
         best = i;
@@ -78,7 +81,7 @@ export function orderRoute<T extends { coords: LatLng }>(start: LatLng, items: T
     });
     const [next] = remaining.splice(best, 1);
     ordered.push(next);
-    cur = next.coords;
+    cur = next;
   }
   return ordered;
 }
@@ -94,12 +97,12 @@ export function planTrip(raw: PlannerInput, pool: Destination[] = DESTINATIONS):
     .map((id) => pool.find((d) => d.id === id))
     .filter((d): d is Destination => Boolean(d));
 
-  // Short trips shouldn't zig-zag to the far north or east.
-  const maxDistanceFromAirport = days <= 5 ? 260 : days <= 8 ? 380 : Infinity;
+  // Short trips shouldn't zig-zag to the far north or east (minutes from the airport).
+  const maxMinutesFromAirport = days <= 5 ? 315 : days <= 8 ? 420 : Infinity;
 
   const ranked = pool
     .filter((d) => !mustSee.includes(d))
-    .filter((d) => roadEstimate(AIRPORT, d.coords).km <= maxDistanceFromAirport)
+    .filter((d) => legBetween(AIRPORT_PLACE, d).minutes <= maxMinutesFromAirport)
     .map((d) => ({ d, s: scoreDestination(d, input) }))
     .sort((a, b) => b.s - a.s || a.d.id.localeCompare(b.d.id))
     .map((x) => x.d);
@@ -109,7 +112,7 @@ export function planTrip(raw: PlannerInput, pool: Destination[] = DESTINATIONS):
     warnings.push('tooManyMustSee');
   }
 
-  const route = orderRoute(AIRPORT, chosen);
+  const route = orderRoute(AIRPORT_PLACE, chosen);
 
   // Allocate days: weight by recommendedDays, every stop gets at least 1.
   const totalWeight = route.reduce((s, d) => s + d.recommendedDays, 0);
@@ -135,10 +138,10 @@ export function planTrip(raw: PlannerInput, pool: Destination[] = DESTINATIONS):
     } else k -= 1;
   }
 
-  let prev: LatLng = AIRPORT;
+  let prev: Place = AIRPORT_PLACE;
   const stops: PlannedStop[] = route.map((d, i) => {
-    const travelFromPrev = roadEstimate(prev, d.coords);
-    prev = d.coords;
+    const travelFromPrev = legBetween(prev, d);
+    prev = d;
     const inSeason = d.bestMonths.includes(input.month);
     return { destination: d, nights: alloc[i], inSeason, travelFromPrev };
   });
@@ -160,9 +163,10 @@ export function planTrip(raw: PlannerInput, pool: Destination[] = DESTINATIONS):
     }
   });
 
-  const returnToAirport = roadEstimate(prev, AIRPORT);
+  const returnToAirport = legBetween(prev, AIRPORT_PLACE);
   const totalKm = stops.reduce((s, x) => s + x.travelFromPrev.km, 0) + returnToAirport.km;
-  const totalTravelHours = stops.reduce((s, x) => s + x.travelFromPrev.hours, 0) + returnToAirport.hours;
+  const totalMinutes = stops.reduce((s, x) => s + x.travelFromPrev.minutes, 0) + returnToAirport.minutes;
+  const totalTravelHours = Math.round((totalMinutes / 60) * 2) / 2;
   if (totalTravelHours > days * 3.5) warnings.push('heavyTravel');
 
   return { stops, days: dayList, totalKm, totalTravelHours, returnToAirport, warnings };

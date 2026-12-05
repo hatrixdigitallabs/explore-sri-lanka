@@ -11,8 +11,9 @@ export function convert(amount: number, from: string, to: string): number {
   return (amount * f.lkrPerUnit) / t.lkrPerUnit;
 }
 
-export function formatMoney(amount: number, code: string, locale = 'en'): string {
-  const digits = code === 'JPY' || code === 'LKR' || Math.abs(amount) >= 1000 ? 0 : 2;
+/** Pass `wholeUnits` for approximate figures (price guides) where cents are noise. */
+export function formatMoney(amount: number, code: string, locale = 'en', wholeUnits = false): string {
+  const digits = wholeUnits || code === 'JPY' || code === 'LKR' || Math.abs(amount) >= 1000 ? 0 : 2;
   try {
     return new Intl.NumberFormat(locale === 'en' ? 'en-GB' : `${locale}-LK`, {
       style: 'currency',

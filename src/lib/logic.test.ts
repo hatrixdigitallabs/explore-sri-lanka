@@ -8,7 +8,8 @@ import { ta } from '../i18n/ta';
 import { interpolate } from '../i18n';
 import { calculateBudget } from './budget';
 import { convert } from './currency';
-import { haversineKm } from './geo';
+import { haversineKm, legBetween, roadEstimate } from './geo';
+import { ROAD_TIMES, roadKey } from '../data/travelTimes';
 import { planTrip } from './planner';
 import { searchDestinations } from './search';
 
@@ -70,16 +71,40 @@ describe('budget', () => {
       flightPerPersonUsd: 0,
       contingencyPct: 0,
     });
-    // stay 75*1 room*9 nights + food 28*2*10 + driver 65*10 + activities 30*1*2*10
-    expect(r.totalUsd).toBe(675 + 560 + 650 + 600);
+    // stay 52*1 room*9 nights + food 28*2*10 + driver 65*10 + activities 30*1*2*10
+    expect(r.totalUsd).toBe(468 + 560 + 650 + 600);
     expect(r.perPersonUsd).toBe(r.totalUsd / 2);
   });
   it('applies contingency to ground costs only', () => {
     const base = { travellers: 1, days: 2, tier: 'budget' as const, transport: 'public' as const, activitiesPerDay: 0, flightPerPersonUsd: 1000 };
     const r = calculateBudget({ ...base, includeFlights: true, contingencyPct: 10 });
-    const ground = 25 + 12 * 2 + 5 * 2;
+    const ground = 28 + 12 * 2 + 5 * 2;
     expect(r.lines.find((l) => l.key === 'contingency')!.usd).toBeCloseTo(ground * 0.1);
     expect(r.totalUsd).toBeCloseTo(ground * 1.1 + 1000);
+  });
+});
+
+describe('photos and prices', () => {
+  it('every destination has credited, freely licensed photos', () => {
+    DESTINATIONS.forEach((d) => {
+      expect(d.photos?.length, d.id).toBeGreaterThan(0);
+      d.photos!.forEach((p) => {
+        expect(p.src, d.id).toMatch(/^https:\/\/(upload|thumb)\.wikimedia\.org\//);
+        expect(p.credit, d.id).toBeTruthy();
+        expect(p.license, d.id).toMatch(/^(CC0|CC BY|Public domain)/i);
+        expect(p.sourceUrl, d.id).toMatch(/^https:\/\/commons\.wikimedia\.org\//);
+      });
+    });
+  });
+
+  it('every destination has ordered stay prices', () => {
+    DESTINATIONS.forEach((d) => {
+      const s = d.stay!;
+      expect(s, d.id).toBeTruthy();
+      expect(s.budget, d.id).toBeGreaterThan(0);
+      expect(s.budget, d.id).toBeLessThanOrEqual(s.mid);
+      expect(s.mid, d.id).toBeLessThanOrEqual(s.upscale);
+    });
   });
 });
 
@@ -88,6 +113,43 @@ describe('geo', () => {
     const km = haversineKm({ lat: 6.9271, lng: 79.8612 }, { lat: 7.2936, lng: 80.6413 });
     expect(km).toBeGreaterThan(85);
     expect(km).toBeLessThan(105);
+  });
+
+  it('uses Google Maps figures in either direction', () => {
+    const sig = DESTINATIONS.find((d) => d.id === 'sigiriya')!;
+    const air = { id: 'airport', coords: { lat: 7.1808, lng: 79.8841 } };
+    expect(legBetween(air, sig)).toMatchObject({ km: 146, minutes: 205, hours: 3.5, source: 'google' });
+    expect(legBetween(sig, air)).toMatchObject({ km: 146, source: 'google' });
+  });
+
+  it('only stores routes between known places', () => {
+    const ids = new Set(['airport', ...DESTINATIONS.map((d) => d.id)]);
+    Object.entries(ROAD_TIMES).forEach(([key, [min, km]]) => {
+      const [a, b] = key.split('~');
+      expect(ids.has(a) && ids.has(b), key).toBe(true);
+      expect(roadKey(a, b), key).toBe(key);
+      expect(min, key).toBeGreaterThan(0);
+      expect(km / (min / 60), key).toBeLessThan(90); // plausible average speed
+    });
+  });
+
+  it('has a measured leg for every itinerary day that moves', () => {
+    ITINERARIES.forEach((it) => {
+      it.days.forEach((day, i) => {
+        const prev = i === 0 ? 'airport' : it.days[i - 1].destinationId;
+        if (prev === day.destinationId) return;
+        // Polonnaruwa → Kandy runs via Dambulla; both halves are measured.
+        if (`${prev}>${day.destinationId}` === 'polonnaruwa>kandy') return;
+        expect(ROAD_TIMES[roadKey(prev, day.destinationId)], `${it.id}: ${prev} → ${day.destinationId}`).toBeTruthy();
+      });
+    });
+  });
+
+  it('falls back to a calibrated estimate', () => {
+    const leg = roadEstimate({ lat: 6.9271, lng: 79.8612 }, { lat: 7.2936, lng: 80.6413 });
+    expect(leg.source).toBe('estimate');
+    expect(leg.km).toBeGreaterThan(120);
+    expect(leg.km).toBeLessThan(160);
   });
 });
 

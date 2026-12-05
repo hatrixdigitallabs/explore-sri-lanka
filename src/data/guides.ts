@@ -98,7 +98,7 @@ export const GUIDES: Guide[] = [
     summary: 'Trains, buses, tuk-tuks and private drivers — what each is good for and what it costs in time.',
     category: 'transport',
     readMinutes: 5,
-    updated: '2026-12-01',
+    updated: '2026-12-05',
     sections: [
       {
         heading: 'Trains',
@@ -120,12 +120,20 @@ export const GUIDES: Guide[] = [
       },
       {
         heading: 'Realistic travel times',
-        body: ['Roads are winding and average speeds are low — 30 to 50 km/h is typical.'],
+        body: [
+          'Roads are winding and average speeds are low — 30 to 50 km/h is typical, slower in the hills. These driving times are Google Maps’ fastest car routes (checked December 2026); allow 20–30% more for traffic, meal stops and photo breaks.',
+        ],
         list: [
-          'Airport → Sigiriya: ~4 hours',
-          'Kandy → Ella by train: ~6–7 hours',
-          'Ella → Mirissa: ~4 hours',
-          'Galle → Colombo by expressway: ~1.5–2 hours',
+          'Airport → Colombo: 1 hour (38 km)',
+          'Airport → Sigiriya: 3 h 25 min (146 km)',
+          'Airport → Kandy: 3 h 5 min (115 km)',
+          'Airport → Galle: 2 h 25 min via the expressway (159 km)',
+          'Kandy → Nuwara Eliya: 3 h (96 km)',
+          'Kandy → Ella: 3 h 45 min by car (135 km), or ~7 h on the scenic train',
+          'Ella → Yala (Tissamaharama): 2 h (88 km)',
+          'Ella → Mirissa: 3 h 15 min (174 km)',
+          'Galle → Mirissa: 1 h 5 min (41 km)',
+          'Colombo → Jaffna: 8 h 30 min (399 km), or ~6 h by train',
         ],
       },
     ],

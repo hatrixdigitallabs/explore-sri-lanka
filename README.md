@@ -20,6 +20,7 @@ A travel platform for international tourists and Sri Lankan travellers. This rep
 | Travel budget calculator in 13 currencies | `/#/tools/budget` |
 | Currency converter with manually maintained rates | `/#/tools/currency` |
 | English / සිංහල / தமிழ் interface, built so more languages can be added | Header language switch |
+| Light and dark themes: follows the device until the visitor chooses, then remembers the choice | Header sun/moon button |
 
 ## Quick start
 
@@ -43,12 +44,15 @@ The app uses `HashRouter` and a relative `base` (`./`), so it works at `https://
 
 All content is typed data in `src/data/`:
 
-- `destinations.ts`: destinations, attractions, tips, best months and coordinates. Add `photos: [{ src, alt, credit }]` to show real photos; without photos, the app draws generated scenery.
-- `guides.ts`, `itineraries.ts`: editorial content.
+- `destinations.ts`: destinations, attractions, tips, best months and coordinates.
+- `photos.ts`: four photos per destination from **Wikimedia Commons**, free licences only (CC0, CC BY, CC BY-SA). Each entry keeps the author, licence and source page; credits show in the lightbox, on hero images and on the `/credits` page, which the licences require. Images load from Wikimedia's thumbnail service at 500–1920 px. A destination without photos falls back to generated scenery.
+- `prices.ts`: **room rates sampled from Booking.com** (2 adults, 1 night, USD). Budget = 20th percentile, mid-range = median, upscale = median of 4–5★ listings. East-coast places are sampled for July (their season), the rest for February. Re-sample and update `checked` once or twice a year.
+- `travelTimes.ts`: **driving times and distances from Google Maps** (fastest car route) for 99 routes: airport to every destination, each destination to its six nearest neighbours, and every itinerary leg. Other pairs use an estimate fitted to these routes (`src/lib/geo.ts`).
+- `guides.ts`, `itineraries.ts`: editorial content. Itinerary driving times quote `travelTimes.ts`.
 - `rates.ts`: **exchange rates, maintained by hand.** Edit `lkrPerUnit` and update `RATES_UPDATED`.
-- `src/lib/budget.ts`: indicative prices used by the budget calculator.
+- `src/lib/budget.ts`: prices used by the budget calculator. Room rates are derived from `prices.ts` plus ~15% for taxes.
 
-`npm test` checks that every itinerary and guide points to a destination that exists, that coordinates fall inside Sri Lanka, and that translation keys are valid.
+`npm test` checks that every itinerary and guide points to a destination that exists, that coordinates fall inside Sri Lanka, that translation keys are valid, that every photo has a credit and free licence, that every destination has stay prices, and that every itinerary leg has a measured drive time.
 
 ## Adding a language
 
@@ -60,4 +64,4 @@ All content is typed data in `src/data/`:
 
 ## Tech stack
 
-React 18 · TypeScript (strict) · Vite · React Router (hash) · Leaflet / react-leaflet · Vitest. The site uses plain CSS with design tokens and has no UI framework, which keeps it small. Routes and the map library are code-split.
+React 18 · TypeScript (strict) · Vite · React Router (hash) · Leaflet / react-leaflet · Vitest. The site uses plain CSS with design tokens and has no UI framework or animation library, which keeps it small. Animations (hero slideshow, scroll reveals, route drawing, page transitions) are CSS-driven and switch off for visitors who prefer reduced motion. Routes and the map library are code-split.

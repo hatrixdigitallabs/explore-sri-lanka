@@ -6,6 +6,10 @@ import { useI18n } from '../i18n';
 import { LazyMap } from '../components/LazyMap';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 import NotFound from './NotFound';
+import { ItineraryCard, itineraryCovers } from '../components/ItineraryCard';
+import { Reveal } from '../lib/motion';
+
+const COVERS = itineraryCovers(ITINERARIES);
 
 /** Unique destinations in visiting order. */
 function routeOf(days: { destinationId: string }[]): Destination[] {
@@ -30,23 +34,18 @@ export function ItinerariesList() {
         <h1>{t('itin.title')}</h1>
         <p>{t('itin.subtitle')}</p>
       </div>
-      <div className="grid grid-3">
-        {ITINERARIES.map((it) => (
-          <Link key={it.id} to={`/itineraries/${it.id}`} className="card guide-card">
-            <div className="chips">
-              <span className="tag tag-saffron">{t('itin.days', { count: it.days.length })}</span>
-              <span className="tag">{t(`itin.difficulty.${it.difficulty}`)}</span>
-            </div>
-            <h3>{it.title}</h3>
-            <p>{it.summary}</p>
-            <p className="muted small">
+      <Reveal className="grid grid-3 grid-trio" stagger>
+        {ITINERARIES.map((it, i) => (
+          <ItineraryCard key={it.id} it={it} cover={COVERS[i]} index={i}>
+            <span className="itin-meta">
+              <span className="tag tag-glass">{t(`itin.difficulty.${it.difficulty}`)}</span>
               {routeOf(it.days)
                 .map((d) => lt(d.name))
                 .join(' → ')}
-            </p>
-          </Link>
+            </span>
+          </ItineraryCard>
         ))}
-      </div>
+      </Reveal>
     </div>
   );
 }

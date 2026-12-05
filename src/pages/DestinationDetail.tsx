@@ -7,10 +7,12 @@ import { Gallery } from '../components/Gallery';
 import { FavouriteButton } from '../components/FavouriteButton';
 import { LazyMap } from '../components/LazyMap';
 import { DestinationCard } from '../components/DestinationCard';
-import { roadEstimate } from '../lib/geo';
+import { legBetween } from '../lib/geo';
 import { MONTHS, currentMonth } from '../lib/dates';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 import NotFound from './NotFound';
+import { PhotoCredit } from '../components/PhotoCredit';
+import { StayCard } from '../components/StayCard';
 
 const ATTR_ICONS = { sight: '🏛️', activity: '🥾', food: '🍛', viewpoint: '🌄', experience: '✨' } as const;
 
@@ -29,14 +31,15 @@ export default function DestinationDetail() {
     .join(' · ');
 
   const nearby = DESTINATIONS.filter((x) => x.id !== d.id)
-    .map((x) => ({ x, km: roadEstimate(d.coords, x.coords).km }))
-    .sort((a, b) => a.km - b.km)
+    .map((x) => ({ x, leg: legBetween(d, x) }))
+    .sort((a, b) => a.leg.minutes - b.leg.minutes)
+    .map(({ x, leg }) => ({ x, km: leg.km, hours: leg.hours }))
     .slice(0, 3);
 
   return (
     <>
       <section className="detail-hero">
-        <DestinationMedia d={d} index={0} label={lt(d.name)} />
+        <DestinationMedia d={d} index={0} label={d.photos?.[0]?.alt ?? lt(d.name)} sizes="100vw" eager />
         <div className="container">
           <nav className="breadcrumb" aria-label="Breadcrumb">
             <Link to="/destinations">← {t('dest.back')}</Link>
@@ -55,6 +58,7 @@ export default function DestinationDetail() {
             {otherNames && <> · {otherNames}</>}
           </div>
         </div>
+        {d.photos?.[0] && <PhotoCredit photo={d.photos[0]} className="photo-credit hero-credit" />}
       </section>
 
       <div className="container detail-layout">
@@ -135,6 +139,8 @@ export default function DestinationDetail() {
               </div>
             </div>
 
+            {d.stay && <StayCard d={d} />}
+
             <div>
               <h3>{t('dest.location')}</h3>
               <LazyMap destinations={[d]} />
@@ -156,11 +162,11 @@ export default function DestinationDetail() {
         <div className="container">
           <h2>{t('dest.nearby')}</h2>
           <div className="grid grid-3">
-            {nearby.map(({ x, km }) => (
+            {nearby.map(({ x, km, hours }) => (
               <div key={x.id}>
                 <DestinationCard d={x} />
                 <p className="muted small" style={{ marginTop: 6 }}>
-                  {t('dest.kmAway', { km })}
+                  {t('dest.kmAway', { km, hours })}
                 </p>
               </div>
             ))}

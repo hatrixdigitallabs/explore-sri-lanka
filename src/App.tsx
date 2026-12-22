@@ -3,6 +3,7 @@ import { HashRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { I18nProvider, useI18n } from './i18n';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
+import { OfflineNote } from './components/OfflineNote';
 import Home from './pages/Home';
 import NotFound from './pages/NotFound';
 import { ScrollProgress } from './lib/motion';
@@ -76,10 +77,11 @@ export default function App() {
         <ScrollToTop />
         <ScrollProgress />
         <Header />
-        <main id="main">
+        <main id="main" tabIndex={-1}>
           <AnimatedRoutes />
         </main>
         <Footer />
+        <OfflineNote />
       </HashRouter>
     </I18nProvider>
   );

@@ -71,7 +71,15 @@ export function Header() {
 
   return (
     <header className={`header${overlay ? ' is-overlay' : ''}${scrolled ? ' is-scrolled' : ''}${open ? ' is-open' : ''}`}>
-      <a className="skip-link" href="#main">
+      <a
+        className="skip-link"
+        href="#main"
+        onClick={(e) => {
+          // HashRouter would treat "#main" as a page address, so move focus ourselves.
+          e.preventDefault();
+          document.getElementById('main')?.focus();
+        }}
+      >
         Skip to content
       </a>
       <div className="container header-inner">

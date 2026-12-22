@@ -21,6 +21,8 @@ A travel platform for international tourists and Sri Lankan travellers. This rep
 | Currency converter with manually maintained rates | `/#/tools/currency` |
 | English / සිංහල / தமிழ் interface, built so more languages can be added | Header language switch |
 | Light and dark themes: follows the device until the visitor chooses, then remembers the choice | Header sun/moon button |
+| Shareable trip links, share buttons and routes that open in Google Maps | Planner, itineraries, destination details |
+| Works offline after the first visit and can be added to the home screen (photos and map tiles need a connection) | `src/sw.js`, `vite.config.ts` |
 
 ## Quick start
 

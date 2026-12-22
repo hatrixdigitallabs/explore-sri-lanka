@@ -13,6 +13,7 @@
  * an AI planner behind the same interface.
  */
 import { AIRPORT, DESTINATIONS } from '../data/destinations';
+import { CATEGORIES } from '../data/categories';
 import type { CategoryId, Destination, Month } from '../data/types';
 import { legBetween, type Leg, type Place } from './geo';
 
@@ -48,6 +49,36 @@ export interface PlanResult {
   totalTravelHours: number;
   returnToAirport: Leg;
   warnings: string[];
+}
+
+/** Trip length offered by the planner form. */
+export const MIN_DAYS = 2;
+export const MAX_DAYS = 21;
+
+const PACES: Pace[] = ['relaxed', 'balanced', 'packed'];
+
+/** Planner choices as URL parameters, so a trip can be shared, bookmarked and refreshed. */
+export function plannerToParams(input: PlannerInput): URLSearchParams {
+  const p = new URLSearchParams({ days: String(input.days), month: String(input.month), pace: input.pace });
+  if (input.interests.length) p.set('likes', input.interests.join(','));
+  if (input.mustSee?.length) p.set('must', input.mustSee.join(','));
+  return p;
+}
+
+/** Reads planner choices from a URL. Missing or invalid values fall back to the defaults. */
+export function plannerFromParams(params: URLSearchParams, defaultMonth: Month): PlannerInput {
+  const list = (key: string) => [...new Set((params.get(key) ?? '').split(','))];
+  const int = (key: string, min: number, max: number, fallback: number) => {
+    const n = Number(params.get(key) ?? NaN);
+    return Number.isInteger(n) && n >= min && n <= max ? n : fallback;
+  };
+  return {
+    days: int('days', MIN_DAYS, MAX_DAYS, 7),
+    month: int('month', 1, 12, defaultMonth) as Month,
+    pace: PACES.find((x) => x === params.get('pace')) ?? 'balanced',
+    interests: list('likes').filter((id): id is CategoryId => CATEGORIES.some((c) => c.id === id)),
+    mustSee: list('must').filter((id) => DESTINATIONS.some((d) => d.id === id)),
+  };
 }
 
 const DAYS_PER_STOP: Record<Pace, number> = { relaxed: 3, balanced: 2, packed: 1.4 };

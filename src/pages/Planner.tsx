@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CATEGORIES } from '../data/categories';
-import { DESTINATIONS } from '../data/destinations';
 import type { CategoryId, Month } from '../data/types';
+import { AIRPORT, DESTINATIONS } from '../data/destinations';
 import { useI18n, type MessageKey } from '../i18n';
 import { LazyMap } from '../components/LazyMap';
-import { planTrip, type Pace, type PlannerInput } from '../lib/planner';
+import { ShareButton } from '../components/ShareButton';
+import { googleMapsRoute } from '../lib/geo';
+import { MAX_DAYS, MIN_DAYS, planTrip, plannerFromParams, plannerToParams, type Pace, type PlannerInput } from '../lib/planner';
 import { MONTHS, currentMonth } from '../lib/dates';
 import { useStored } from '../lib/storage';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
@@ -21,21 +23,20 @@ const PACES: Pace[] = ['relaxed', 'balanced', 'packed'];
 export default function Planner() {
   const { t, lt } = useI18n();
   useDocumentTitle(t('planner.title'));
-  const [params] = useSearchParams();
-  const initialMust = (params.get('must') ?? '').split(',').filter((id) => DESTINATIONS.some((d) => d.id === id));
+  const [params, setParams] = useSearchParams();
 
-  const [input, setInput] = useState<PlannerInput>({
-    days: 7,
-    month: currentMonth(),
-    interests: [],
-    pace: 'balanced',
-    mustSee: initialMust,
-  });
-  const [submitted, setSubmitted] = useState<PlannerInput | null>(initialMust.length ? input : null);
+  const [input, setInput] = useState<PlannerInput>(() => plannerFromParams(params, currentMonth()));
+  const [submitted, setSubmitted] = useState<PlannerInput | null>(input.mustSee?.length || params.has('days') ? input : null);
   const [saved, setSaved] = useStored<SavedPlan[]>('plans', []);
   const [justSaved, setJustSaved] = useState(false);
 
   const plan = useMemo(() => (submitted ? planTrip(submitted) : null), [submitted]);
+  const mapsUrl = plan && googleMapsRoute([AIRPORT, ...plan.stops.map((s) => s.destination.coords), AIRPORT]);
+
+  const show = (next: PlannerInput) => {
+    setSubmitted(next);
+    setParams(plannerToParams(next), { replace: true });
+  };
 
   const set = <K extends keyof PlannerInput>(k: K, v: PlannerInput[K]) => setInput((p) => ({ ...p, [k]: v }));
   const toggleInterest = (c: CategoryId) =>
@@ -72,7 +73,7 @@ export default function Planner() {
           className="card card-pad form-stack no-print"
           onSubmit={(e) => {
             e.preventDefault();
-            setSubmitted({ ...input });
+            show({ ...input });
           }}
         >
           <div className="field">
@@ -83,8 +84,8 @@ export default function Planner() {
               <input
                 id="days"
                 type="range"
-                min={2}
-                max={21}
+                min={MIN_DAYS}
+                max={MAX_DAYS}
                 value={input.days}
                 onChange={(e) => set('days', Number(e.target.value))}
               />
@@ -172,7 +173,7 @@ export default function Planner() {
                       className="btn btn-ghost btn-sm"
                       onClick={() => {
                         setInput(s.input);
-                        setSubmitted(s.input);
+                        show(s.input);
                       }}
                     >
                       {t('planner.load')}
@@ -212,6 +213,7 @@ export default function Planner() {
                   <button type="button" className="btn btn-sm" onClick={savePlan}>
                     {justSaved ? t('planner.saved') : `💾 ${t('planner.save')}`}
                   </button>
+                  <ShareButton title={t('planner.yourTrip', { days: plan.days.length })} />
                   <button type="button" className="btn btn-ghost btn-sm" onClick={() => window.print()}>
                     🖨 {t('planner.print')}
                   </button>
@@ -225,6 +227,13 @@ export default function Planner() {
               ))}
 
               <LazyMap destinations={plan.stops.map((s) => s.destination)} route className="map-tall" />
+              {mapsUrl && (
+                <p className="small no-print" style={{ marginTop: 8 }}>
+                  <a href={mapsUrl} target="_blank" rel="noopener noreferrer">
+                    {t('route.google')} ↗
+                  </a>
+                </p>
+              )}
 
               <ol className="timeline" style={{ marginTop: 24 }}>
                 <li>

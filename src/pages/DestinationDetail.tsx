@@ -13,6 +13,7 @@ import { useDocumentTitle } from '../lib/useDocumentTitle';
 import NotFound from './NotFound';
 import { PhotoCredit } from '../components/PhotoCredit';
 import { StayCard } from '../components/StayCard';
+import { ShareButton } from '../components/ShareButton';
 
 const ATTR_ICONS = { sight: '🏛️', activity: '🥾', food: '🍛', viewpoint: '🌄', experience: '✨' } as const;
 
@@ -136,6 +137,7 @@ export default function DestinationDetail() {
                 <Link className="btn" to={`/planner?must=${d.id}`}>
                   🧭 {t('dest.addToPlan')}
                 </Link>
+                <ShareButton title={lt(d.name)} className="btn btn-ghost" />
               </div>
             </div>
 

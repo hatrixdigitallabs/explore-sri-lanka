@@ -213,6 +213,11 @@ export const en = {
   'footer.credits': 'Photo credits',
 
   'common.loading': 'Loading…',
+  'share.button': 'Share',
+  'share.copied': 'Link copied ✓',
+  'share.copy': 'Copy this link',
+  'route.google': 'Open route in Google Maps',
+  'offline.note': 'You are offline. Pages and saved trips still work, but photos and maps need a connection.',
   'common.close': 'Close',
   'common.notFound': 'Page not found',
   'common.goHome': 'Go home',

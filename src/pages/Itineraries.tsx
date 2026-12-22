@@ -4,6 +4,8 @@ import { destinationById } from '../data/destinations';
 import type { Destination } from '../data/types';
 import { useI18n } from '../i18n';
 import { LazyMap } from '../components/LazyMap';
+import { ShareButton } from '../components/ShareButton';
+import { googleMapsRoute } from '../lib/geo';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 import NotFound from './NotFound';
 import { ItineraryCard, itineraryCovers } from '../components/ItineraryCard';
@@ -57,6 +59,7 @@ export function ItineraryDetail() {
   useDocumentTitle(it?.title);
   if (!it) return <NotFound message={t('itin.notFound')} />;
   const route = routeOf(it.days);
+  const mapsUrl = googleMapsRoute(route.map((d) => d.coords));
 
   return (
     <div className="container">
@@ -74,6 +77,7 @@ export function ItineraryDetail() {
           <span className="tag">
             {t('itin.bestFor')}: {it.bestMonths.map((m) => t(`month.${m}`).slice(0, 3)).join(', ')}
           </span>
+          <ShareButton title={it.title} className="btn btn-ghost btn-sm no-print" />
           <button type="button" className="btn btn-ghost btn-sm no-print" onClick={() => window.print()}>
             🖨 {t('itin.print')}
           </button>
@@ -106,6 +110,13 @@ export function ItineraryDetail() {
           <div className="sticky">
             <h3>{t('itin.route')}</h3>
             <LazyMap destinations={route} route className="map-tall" />
+            {mapsUrl && (
+              <p className="small no-print" style={{ marginTop: 8 }}>
+                <a href={mapsUrl} target="_blank" rel="noopener noreferrer">
+                  {t('route.google')} ↗
+                </a>
+              </p>
+            )}
           </div>
         </aside>
       </div>

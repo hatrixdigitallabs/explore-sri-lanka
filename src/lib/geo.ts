@@ -56,3 +56,16 @@ export function legBetween(a: Place, b: Place): Leg {
   }
   return roadEstimate(a.coords, b.coords);
 }
+
+/** Google Maps accepts at most 9 stops between the start and the end of a route. */
+const MAX_WAYPOINTS = 9;
+
+/** Link to driving directions through the given points, or null if the route is too short or long for one link. */
+export function googleMapsRoute(points: LatLng[]): string | null {
+  if (points.length < 2 || points.length - 2 > MAX_WAYPOINTS) return null;
+  const [origin, ...rest] = points.map((p) => `${p.lat},${p.lng}`);
+  const destination = rest.pop()!;
+  const params = new URLSearchParams({ api: '1', origin, destination, travelmode: 'driving' });
+  if (rest.length) params.set('waypoints', rest.join('|'));
+  return `https://www.google.com/maps/dir/?${params}`;
+}

@@ -8,9 +8,9 @@ import { ta } from '../i18n/ta';
 import { interpolate } from '../i18n';
 import { calculateBudget } from './budget';
 import { convert } from './currency';
-import { haversineKm, legBetween, roadEstimate } from './geo';
+import { googleMapsRoute, haversineKm, legBetween, roadEstimate } from './geo';
 import { ROAD_TIMES, roadKey } from '../data/travelTimes';
-import { planTrip } from './planner';
+import { planTrip, plannerFromParams, plannerToParams } from './planner';
 import { searchDestinations } from './search';
 
 describe('data integrity', () => {
@@ -198,5 +198,29 @@ describe('planner', () => {
     const a = planTrip({ days: 9, month: 3, interests: ['wildlife', 'hills'], pace: 'packed' });
     const b = planTrip({ days: 9, month: 3, interests: ['wildlife', 'hills'], pace: 'packed' });
     expect(a.stops.map((s) => s.destination.id)).toEqual(b.stops.map((s) => s.destination.id));
+  });
+});
+
+describe('sharing', () => {
+  it('restores a trip from its link', () => {
+    const input = { days: 9, month: 7 as const, interests: ['beach' as const, 'wildlife' as const], pace: 'packed' as const, mustSee: ['jaffna'] };
+    expect(plannerFromParams(new URLSearchParams(plannerToParams(input).toString()), 1)).toEqual(input);
+  });
+
+  it('ignores invalid values in a link', () => {
+    const bad = new URLSearchParams('days=999&month=0&pace=warp&likes=beach,beach,nope&must=atlantis,sigiriya');
+    expect(plannerFromParams(bad, 3)).toEqual({ days: 7, month: 3, interests: ['beach'], pace: 'balanced', mustSee: ['sigiriya'] });
+    expect(plannerFromParams(new URLSearchParams(), 3).days).toBe(7);
+  });
+
+  it('builds Google Maps routes within the waypoint limit', () => {
+    const p = (n: number) => Array.from({ length: n }, (_, i) => ({ lat: 6 + i / 10, lng: 80 }));
+    const url = new URL(googleMapsRoute(p(4))!);
+    expect(url.searchParams.get('origin')).toBe('6,80');
+    expect(url.searchParams.get('destination')).toBe('6.3,80');
+    expect(url.searchParams.get('waypoints')).toBe('6.1,80|6.2,80');
+    expect(googleMapsRoute(p(1))).toBeNull();
+    expect(googleMapsRoute(p(11))).not.toBeNull();
+    expect(googleMapsRoute(p(12))).toBeNull();
   });
 });

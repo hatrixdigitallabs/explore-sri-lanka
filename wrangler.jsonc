@@ -1,0 +1,14 @@
+{
+  "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
+  // Static site only: Cloudflare serves dist/ directly, with no Worker script.
+  "name": "explore-sri-lanka",
+  "account_id": "5d024854621291c0f8ff861baf5452d2",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": true,
+  "routes": [
+    { "pattern": "explore-sri-lanka.hatrixdigitallabs.com", "custom_domain": true }
+  ],
+  "assets": {
+    "directory": "./dist"
+  }
+}

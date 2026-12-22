@@ -40,6 +40,16 @@ npm run preview    # serve the production build locally
 
 The app uses `HashRouter` and a relative `base` (`./`), so it works at `https://<user>.github.io/<repo>/` or on a custom domain without any path settings.
 
+## Deploying to Cloudflare
+
+Live at <https://explore-sri-lanka.hatrixdigitallabs.com> (also at <https://explore-sri-lanka.harixdigitallabs.workers.dev>). Cloudflare serves `dist/` as static assets, configured in `wrangler.jsonc`. Unlike GitHub Pages, this does not update on push. To publish a new version, log in once with `npx wrangler@4 login`, then run:
+
+```bash
+npm test
+npm run build
+npx wrangler@4 deploy
+```
+
 ## Maintaining content
 
 All content is typed data in `src/data/`:
